@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"rest_example/internal/handlers"
 	"rest_example/internal/pkg/config"
 
 	"github.com/rs/zerolog"
@@ -28,25 +29,8 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle(
-		"POST /api/v1/wallet",
-		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			_, err := w.Write([]byte("Balance update unsupported\n"))
-			if err != nil {
-				log.Err(err).Msg(r.URL.Path)
-			}
-		}),
-	)
-	mux.Handle(
-		"GET /api/v1/wallet/{UUID}",
-		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			uuid := r.PathValue("UUID")
-			_, err := w.Write([]byte("Balance getting unsupported. Wallet UUID is " + uuid + "\n"))
-			if err != nil {
-				log.Err(err).Msg(r.URL.Path)
-			}
-		}),
-	)
+	mux.Handle("POST /api/v1/wallet", handlers.WrapJSONRequest(handlers.UpdateWalletBalance))
+	mux.Handle("GET /api/v1/wallet/{UUID}", handlers.WrapJSONRequest(handlers.GetWalletBalance))
 
 	server := &http.Server{
 		Addr:              "",
