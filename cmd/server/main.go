@@ -1,13 +1,15 @@
 package main
 
 import (
-	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"time"
 
 	"rest_example/internal/pkg/config"
+
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 )
 
 type appConfig struct {
@@ -15,11 +17,13 @@ type appConfig struct {
 }
 
 func main() {
+	setupLogger()
+
 	cfg := appConfig{}
 
 	err := config.New("config.env", &cfg)
 	if err != nil {
-		fmt.Printf("Error on config load: %v", err)
+		log.Err(err).Msg("Error on config load")
 		os.Exit(1)
 	}
 
@@ -27,14 +31,20 @@ func main() {
 	mux.Handle(
 		"POST /api/v1/wallet",
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Write([]byte("Balance update unsupported\n"))
+			_, err := w.Write([]byte("Balance update unsupported\n"))
+			if err != nil {
+				log.Err(err).Msg(r.URL.Path)
+			}
 		}),
 	)
 	mux.Handle(
 		"GET /api/v1/wallet/{UUID}",
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			uuid := r.PathValue("UUID")
-			w.Write([]byte("Balance getting unsupported. Wallet UUID is " + uuid + "\n"))
+			_, err := w.Write([]byte("Balance getting unsupported. Wallet UUID is " + uuid + "\n"))
+			if err != nil {
+				log.Err(err).Msg(r.URL.Path)
+			}
 		}),
 	)
 
@@ -51,12 +61,19 @@ func main() {
 
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
-		fmt.Printf("Error on port open: %v", err)
+		log.Err(err).Msg("Error on port open")
 		os.Exit(1)
 	}
 
 	if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
-		fmt.Printf("Error on serve: %v", err)
+		log.Err(err).Msg("Error on serve")
 		os.Exit(1)
 	}
+}
+
+func setupLogger() {
+	zerolog.TimestampFieldName = "ts"
+	zerolog.MessageFieldName = "msg"
+	zerolog.ErrorFieldName = "err"
+	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
 }
