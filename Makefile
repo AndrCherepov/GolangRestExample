@@ -23,10 +23,13 @@ migrate-status:
 	-e GOOSE_COMMAND=status \
   ghcr.io/kukymbr/goose-docker:3.24.2
 
-.PHONY: compose-up compose-down
+.PHONY: compose-up compose-down compose-build
 compose-up:
 	cp config.env .env
 	docker compose up -d
 
 compose-down:
 	docker compose down
+
+compose-build:
+	docker compose build
