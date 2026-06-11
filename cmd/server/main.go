@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net"
 	"net/http"
 	"os"
@@ -8,13 +9,16 @@ import (
 
 	"rest_example/internal/handlers"
 	"rest_example/internal/pkg/config"
+	"rest_example/internal/repo"
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 )
 
 type appConfig struct {
-	Port string `env:"PORT" envDefault:"Default hello msg"`
+	Port      string `env:"PORT" envDefault:"Default hello msg"`
+	PgConnStr string `env:"POSTGRES_CONN_STR,required" logging:"mask"`
+	PgMaxConn int32  `env:"POSTGRES_MAX_CONN,required"`
 }
 
 func main() {
@@ -28,9 +32,17 @@ func main() {
 		os.Exit(1)
 	}
 
+	repoInstance, err := repo.New(context.Background(), cfg.PgConnStr, cfg.PgMaxConn)
+	if err != nil {
+		log.Err(err).Msg("Error on repo creation")
+		os.Exit(1)
+	}
+
+	handler := handlers.NewWalletHandler(repoInstance)
+
 	mux := http.NewServeMux()
-	mux.Handle("POST /api/v1/wallet", handlers.WrapJSONRequest(handlers.UpdateWalletBalance))
-	mux.Handle("GET /api/v1/wallet/{UUID}", handlers.WrapJSONRequest(handlers.GetWalletBalance))
+	mux.Handle("POST /api/v1/wallet", handlers.WrapJSONRequest(handler.UpdateWalletBalance))
+	mux.Handle("GET /api/v1/wallet/{UUID}", handlers.WrapJSONRequest(handler.GetWalletBalance))
 
 	server := &http.Server{
 		Addr:              "",
