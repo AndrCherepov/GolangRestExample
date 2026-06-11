@@ -2,8 +2,11 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
+	"net/http"
+	"rest_example/internal/repo"
 
 	"github.com/google/uuid"
 )
@@ -26,7 +29,15 @@ func (wh *WalletHandler) UpdateWalletBalance(ctx requestContext, in *UpdateBalan
 	if in.Amount == 0 {
 		balance, err := wh.repo.GetBalance(ctx, in.WalletId)
 		if err != nil {
-			return nil, fmt.Errorf("repo.UpdateBalance: %w", err)
+			if errors.Is(err, repo.ErrNotFound) {
+				return nil, HandlerError{
+					error:   err,
+					message: fmt.Sprintf("Кошелек с uuid %s не найден", in.WalletId.String()),
+					status:  http.StatusNotFound,
+				}
+			}
+
+			return nil, fmt.Errorf("repo.GetBalance: %w", err)
 		}
 
 		return &BalanceDto{Balance: balance}, nil
@@ -35,7 +46,11 @@ func (wh *WalletHandler) UpdateWalletBalance(ctx requestContext, in *UpdateBalan
 	// Текущий лимит на единоразовую операцию со счетом примерно равен 8*10^18 (8 квинтиллионов).
 	// Лимит можно расширить в два раза, если прокинуть Operation в repo.
 	if in.Amount > math.MaxInt64 {
-		return nil, fmt.Errorf("operation limit is %d units", math.MaxInt64)
+		return nil, HandlerError{
+			error:   fmt.Errorf("operation limit is %d units", math.MaxInt64),
+			message: fmt.Sprintf("Слишком большая сумма в операции. Операции ограничены суммой до %d", math.MaxInt64),
+			status:  http.StatusBadRequest,
+		}
 	}
 
 	amount := int64(in.Amount)
@@ -45,6 +60,20 @@ func (wh *WalletHandler) UpdateWalletBalance(ctx requestContext, in *UpdateBalan
 
 	balance, err := wh.repo.UpdateBalance(ctx, in.WalletId, amount)
 	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			return nil, HandlerError{
+				error:   err,
+				message: fmt.Sprintf("Кошелек с uuid %s не найден", in.WalletId.String()),
+				status:  http.StatusNotFound,
+			}
+		}
+		if errors.Is(err, repo.ErrInsufficientFunds) {
+			return nil, HandlerError{
+				error:   err,
+				message: "Недостаточно средств на балансе",
+				status:  http.StatusBadRequest,
+			}
+		}
 		return nil, fmt.Errorf("repo.UpdateBalance: %w", err)
 	}
 
@@ -61,6 +90,14 @@ func (wh *WalletHandler) GetWalletBalance(ctx requestContext, _ any) (*BalanceDt
 
 	balance, err := wh.repo.GetBalance(ctx, walletUUID)
 	if err != nil {
+		if errors.Is(err, repo.ErrNotFound) {
+			return nil, HandlerError{
+				error:   err,
+				message: fmt.Sprintf("Кошелек с uuid %s не найден", uuidParam),
+				status:  http.StatusNotFound,
+			}
+		}
+
 		return nil, fmt.Errorf("repo.UpdateBalance: %w", err)
 	}
 
