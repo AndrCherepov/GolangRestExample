@@ -30,13 +30,8 @@ func (wh *WalletHandler) UpdateWalletBalance(ctx requestContext, in *UpdateBalan
 		balance, err := wh.repo.GetBalance(ctx, in.WalletId)
 		if err != nil {
 			if errors.Is(err, repo.ErrNotFound) {
-				return nil, HandlerError{
-					error:   err,
-					message: fmt.Sprintf("Кошелек с uuid %s не найден", in.WalletId.String()),
-					status:  http.StatusNotFound,
-				}
+				return nil, makeNotFoundHandlerErr(in.WalletId, err)
 			}
-
 			return nil, fmt.Errorf("repo.GetBalance: %w", err)
 		}
 
@@ -61,18 +56,10 @@ func (wh *WalletHandler) UpdateWalletBalance(ctx requestContext, in *UpdateBalan
 	balance, err := wh.repo.UpdateBalance(ctx, in.WalletId, amount)
 	if err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
-			return nil, HandlerError{
-				error:   err,
-				message: fmt.Sprintf("Кошелек с uuid %s не найден", in.WalletId.String()),
-				status:  http.StatusNotFound,
-			}
+			return nil, makeNotFoundHandlerErr(in.WalletId, err)
 		}
 		if errors.Is(err, repo.ErrInsufficientFunds) {
-			return nil, HandlerError{
-				error:   err,
-				message: "Недостаточно средств на балансе",
-				status:  http.StatusBadRequest,
-			}
+			return nil, makeInsuffitientFundsHandlerErr(err)
 		}
 		return nil, fmt.Errorf("repo.UpdateBalance: %w", err)
 	}
@@ -91,15 +78,27 @@ func (wh *WalletHandler) GetWalletBalance(ctx requestContext, _ any) (*BalanceDt
 	balance, err := wh.repo.GetBalance(ctx, walletUUID)
 	if err != nil {
 		if errors.Is(err, repo.ErrNotFound) {
-			return nil, HandlerError{
-				error:   err,
-				message: fmt.Sprintf("Кошелек с uuid %s не найден", uuidParam),
-				status:  http.StatusNotFound,
-			}
+			return nil, makeNotFoundHandlerErr(walletUUID, err)
 		}
 
 		return nil, fmt.Errorf("repo.UpdateBalance: %w", err)
 	}
 
 	return &BalanceDto{Balance: balance}, nil
+}
+
+func makeNotFoundHandlerErr(walletId uuid.UUID, err error) HandlerError {
+	return HandlerError{
+		error:   err,
+		message: fmt.Sprintf("Кошелек с uuid %s не найден", walletId.String()),
+		status:  http.StatusNotFound,
+	}
+}
+
+func makeInsuffitientFundsHandlerErr(err error) HandlerError {
+	return HandlerError{
+		error:   err,
+		message: "Недостаточно средств на балансе",
+		status:  http.StatusBadRequest,
+	}
 }
