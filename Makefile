@@ -22,3 +22,11 @@ migrate-status:
   -e GOOSE_DBSTRING=$(POSTGRES_CONN_STR) \
 	-e GOOSE_COMMAND=status \
   ghcr.io/kukymbr/goose-docker:3.24.2
+
+.PHONY: compose-up compose-down
+compose-up:
+	cp config.env .env
+	docker compose up -d
+
+compose-down:
+	docker compose down
