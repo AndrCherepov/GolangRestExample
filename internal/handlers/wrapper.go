@@ -31,8 +31,14 @@ func WrapJSONRequest[in any, out any](handler Handler[in, out]) http.Handler {
 
 		err := json.NewDecoder(r.Body).Decode(&request)
 		if err != nil {
-			log.Err(err).Str("url", r.URL.Path).Msg("json request decode error")
 			w.WriteHeader(http.StatusBadRequest)
+			log.Err(err).Str("url", r.URL.Path).Msg("json request decode error")
+
+			_, err := w.Write([]byte(fmt.Sprintf(`{"error":"%v"}`, err)))
+			if err != nil {
+				log.Err(err).Str("url", r.URL.Path).Msg("error on err message repose write")
+				return
+			}
 			return
 		}
 
