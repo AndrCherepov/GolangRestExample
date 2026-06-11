@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/rs/zerolog/log"
@@ -30,7 +31,7 @@ func WrapJSONRequest[in any, out any](handler Handler[in, out]) http.Handler {
 		var request in
 
 		err := json.NewDecoder(r.Body).Decode(&request)
-		if err != nil {
+		if err != nil && err != io.EOF { // GET запросы могут приходить без body в таком случае будет io.EOF
 			w.WriteHeader(http.StatusBadRequest)
 			log.Err(err).Str("url", r.URL.Path).Msg("json request decode error")
 

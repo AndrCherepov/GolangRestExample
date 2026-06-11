@@ -1,0 +1,8 @@
+structname: '{{.Mock}}{{.InterfaceName}}'
+dir: gen/mocks
+pkgname: "mocks"
+filename: mock_{{.SrcPackageName}}.go
+packages:
+  rest_example/internal/handlers:
+    interfaces:
+      Repo:
