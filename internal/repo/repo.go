@@ -28,7 +28,7 @@ func New(ctx context.Context, connStr string, maxConn int32) (*Repo, error) {
 }
 
 func (r *Repo) UpdateBalance(ctx context.Context, walet uuid.UUID, amount int64) (uint64, error) {
-	query := "UPDATE wallets SET balance = balance + $2 WHERE uuid = $1 AND balance + $2 > 0 RETURNING balance"
+	query := "UPDATE wallets SET balance = balance + $2 WHERE uuid = $1 AND balance + $2 >= 0 RETURNING balance"
 	var balance uint64
 
 	err := r.QueryRow(ctx, query, walet, amount).Scan(&balance)
