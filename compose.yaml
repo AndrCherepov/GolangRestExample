@@ -30,6 +30,9 @@ services:
       - "./internal/db/migrations:/migrations"
 
   backend:
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
     build: 
       context: .
       dockerfile: ./deploy/app/Dockerfile
