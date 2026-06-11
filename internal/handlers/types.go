@@ -21,6 +21,7 @@ func (op *Operations) UnmarshalJSON(b []byte) error {
 
 	switch Operations(s) {
 	case OpDeposit, OpWithdraw:
+		*op = Operations(s)
 		return nil
 	default:
 		return errors.New("unknown balance update operation")
